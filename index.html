@@ -153,7 +153,7 @@
                     <div class="w-full text-left bg-[#1b0e16]/80 p-3 rounded-lg border-2 border-[#492A34] mb-4 text-[11px] space-y-1.5 text-pink-100">
                         <div>👆 <span class="text-[#FFC72C] font-bold">화면 터치</span> : 날갯짓 상승</div>
                         <div>📚 <span class="text-rose-300 font-bold">전공서적 & 과제종이</span> : 부딪히면 게임오버!</div>
-                        <div>🧊 <span class="text-cyan-300 font-bold">아이스 아메리카노</span> : 획득 시 +20점 보너스</div>
+                        <div>🧊 <span class="text-cyan-300 font-bold">아이스 아메리카노</span> : 획득 시 +30점 보너스</div>
                     </div>
 
                     <button id="start-btn" class="pixel-btn w-full py-3.5 rounded-lg text-base sm:text-lg font-bold tracking-wider">
@@ -787,11 +787,11 @@
             }
 
             let gradeText = '학점: F (교수님 죄송합니다...)';
-            if (score >= 1000) gradeText = '학점: A+ (과탑 장학금 확정! 🏆)';
-            else if (score >= 800) gradeText = '학점: A0 (시험기간 완벽 승리!)';
-            else if (score >= 600) gradeText = '학점: B+ (밤샘의 보람이 있다!)';
-            else if (score >= 400) gradeText = '학점: B0 (무난하게 학점 방어!)';
-            else if (score >= 250) gradeText = '학점: C+ (아슬아슬 세이프!)';
+            if (score >= 600) gradeText = '학점: A+ (과탑 장학금 확정! 🏆)';
+            else if (score >= 500) gradeText = '학점: A0 (시험기간 완벽 승리!)';
+            else if (score >= 400) gradeText = '학점: B+ (밤샘의 보람이 있다!)';
+            else if (score >= 300) gradeText = '학점: B0 (무난하게 학점 방어!)';
+            else if (score >= 200) gradeText = '학점: C+ (아슬아슬 세이프!)';
 
             deathReasonEl.textContent = reason;
             gradeCommentEl.textContent = gradeText;
@@ -1230,10 +1230,10 @@
 
                     if (!item.collected && checkCircleRectCollision(duksae.x, duksae.y, duksae.radius + 4, item.x - item.w/2, item.y - item.h/2, item.w, item.h)) {
                         item.collected = true;
-                        score += 20;
+                        score += 30;
                         hudScore.textContent = score;
                         audio.playBonus();
-                        createFloatingText(item.x, item.y - 15, '아아 충전! +20', '#67e8f9');
+                        createFloatingText(item.x, item.y - 15, '아아 충전! +30', '#67e8f9');
                     }
 
                     if (item.collected || item.x < -30) {
