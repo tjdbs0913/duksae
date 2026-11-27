@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>덕새의 밤샘 비행 - DSWU Pixel Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 레트로 픽셀 감성을 위한 한글 픽셀 폰트 (Galmuri11 & Press Start 2P) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1118;
+            font-family: 'Galmuri11', 'Press Start 2P', monospace;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100dvh;
+            width: 100vw;
+            color: #fff;
+        }
+
+        /* 픽셀 렌더링 선명도 유지 */
+        canvas {
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 픽셀 스타일 테두리 및 버튼 */
+        .pixel-box {
+            background-color: #2b1924;
+            border: 4px solid #492A34;
+            box-shadow: 
+                inset -4px -4px 0px #1b0e16,
+                inset 4px 4px 0px #4a2a3c,
+                0 8px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        .pixel-btn {
+            background-color: #B70050; /* DUKSUNG BURGUNDY */
+            color: #FFFFFF;
+            border: 4px solid #492A34;
+            box-shadow: 
+                inset -3px -3px 0px #7a0035,
+                inset 3px 3px 0px #e62e7b,
+                0 4px 0 #492A34;
+            transition: transform 0.05s, box-shadow 0.05s;
+            cursor: pointer;
+        }
+
+        .pixel-btn:active {
+            transform: translateY(4px);
+            box-shadow: 
+                inset -2px -2px 0px #7a0035,
+                inset 2px 2px 0px #e62e7b,
+                0 0px 0 #492A34;
+        }
+
+        .pixel-btn-secondary {
+            background-color: #FFC72C; /* DSWU YELLOW */
+            color: #492A34;
+            border: 4px solid #492A34;
+            box-shadow: 
+                inset -3px -3px 0px #c79400,
+                inset 3px 3px 0px #ffe07d,
+                0 4px 0 #492A34;
+            cursor: pointer;
+        }
+
+        .pixel-btn-secondary:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #492A34;
+        }
+
+        /* 흔들림 애니메이션 (충돌 시) */
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-6px, 4px); }
+            40% { transform: translate(6px, -4px); }
+            60% { transform: translate(-4px, -4px); }
+            80% { transform: translate(4px, 4px); }
+        }
+        .shake-effect {
+            animation: shake 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 메인 게임 컨테이너 (모바일 비율 및 데스크톱 중앙 정렬 최적화) -->
+    <div id="game-wrapper" class="relative w-full max-w-[480px] h-full max-h-[850px] flex flex-col justify-between overflow-hidden bg-[#161026] sm:rounded-2xl sm:border-4 sm:border-[#492A34] shadow-2xl">
+        
+        <!-- 상단 HUD (점수, 최고기록, 속도 레벨, 사운드 버튼) -->
+        <header class="w-full z-20 px-4 py-3 flex items-center justify-between bg-[#24162b]/90 border-b-4 border-[#492A34]">
+            <div class="flex flex-col">
+                <span class="text-[10px] text-[#FFC72C]">SURVIVAL SCORE</span>
+                <span id="hud-score" class="text-xl sm:text-2xl font-bold tracking-wider text-white">0</span>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <div class="flex flex-col items-end">
+                    <span class="text-[10px] text-pink-300">BEST</span>
+                    <span id="hud-best" class="text-sm sm:text-base font-bold text-[#FFC72C]">0</span>
+                </div>
+                <div class="flex flex-col items-end">
+                    <span class="text-[10px] text-cyan-300">SPEED</span>
+                    <span id="hud-speed" class="text-sm sm:text-base font-bold text-cyan-300">1.0x</span>
+                </div>
+                <button id="sound-toggle" class="p-2 rounded bg-[#492A34] text-white text-xs border-2 border-[#734654] active:scale-95" aria-label="사운드 켜기/끄기">
+                    🔊
+                </button>
+            </div>
+        </header>
+
+        <!-- 게임 캔버스 영역 -->
+        <main id="canvas-container" class="relative flex-1 w-full overflow-hidden">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- 시작 오버레이 화면 -->
+            <div id="start-screen" class="absolute inset-0 z-10 flex flex-col items-center justify-center p-5 bg-black/50 backdrop-blur-[2px] text-center">
+                <div class="pixel-box p-5 sm:p-6 rounded-xl w-full max-w-[360px] flex flex-col items-center">
+                    <div class="inline-block px-3 py-1 mb-2 rounded bg-[#B70050] text-[11px] font-bold tracking-widest border-2 border-[#492A34]">
+                        DUKSUNG EXAM SURVIVAL
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-[#FFC72C] mb-1 drop-shadow-[0_3px_0_#492A34]">
+                        덕새의 밤샘 비행
+                    </h1>
+                    <p class="text-xs text-pink-200 mb-3">시험기간 과제와 F학점을 피해 살아남자!</p>
+
+                    <!-- 덕새 캐릭터 프리뷰 캔버스 -->
+                    <div class="w-20 h-20 mb-3 rounded-lg bg-[#38bdf8]/30 border-2 border-[#492A34] flex items-center justify-center">
+                        <canvas id="previewCanvas" width="64" height="64"></canvas>
+                    </div>
+
+                    <!-- 조작법 및 아이템 안내 -->
+                    <div class="w-full text-left bg-[#1b0e16]/80 p-3 rounded-lg border-2 border-[#492A34] mb-4 text-[11px] space-y-1.5 text-pink-100">
+                        <div>👆 <span class="text-[#FFC72C] font-bold">화면 터치 / 스페이스바</span> : 날갯짓 상승</div>
+                        <div>📚 <span class="text-rose-300 font-bold">전공서적 & 과제종이</span> : 부딪히면 게임오버!</div>
+                        <div>🧊 <span class="text-cyan-300 font-bold">아이스 아메리카노</span> : 획득 시 +50점 보너스</div>
+                    </div>
+
+                    <button id="start-btn" class="pixel-btn w-full py-3.5 rounded-lg text-base sm:text-lg font-bold tracking-wider">
+                        비행 시작하기 ▶
+                    </button>
+                </div>
+            </div>
+
+            <!-- 게임 오버 오버레이 화면 -->
+            <div id="gameover-screen" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-5 bg-black/65 backdrop-blur-[2px] text-center">
+                <div class="pixel-box p-5 sm:p-6 rounded-xl w-full max-w-[360px] flex flex-col items-center">
+                    <div class="inline-block px-3 py-1 mb-2 rounded bg-red-600 text-[11px] font-bold tracking-widest border-2 border-[#492A34]">
+                        GAME OVER
+                    </div>
+                    <h2 class="text-2xl font-bold text-white mb-1">덕새 탈진...!</h2>
+                    <p id="death-reason" class="text-xs text-rose-300 mb-3">과제 폭탄에 맞았습니다!</p>
+
+                    <!-- 결과 점수판 -->
+                    <div class="w-full bg-[#1b0e16] p-4 rounded-lg border-2 border-[#492A34] mb-3 space-y-2">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-300">최종 점수</span>
+                            <span id="final-score" class="text-xl font-bold text-[#FFC72C]">0점</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-gray-400">버틴 시간</span>
+                            <span id="final-time" class="text-cyan-300 font-bold">0.0초</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs border-t border-[#492A34] pt-2">
+                            <span class="text-gray-400">최고 기록</span>
+                            <span id="final-best" class="text-pink-300 font-bold">0점</span>
+                        </div>
+                    </div>
+
+                    <div id="grade-comment" class="text-xs font-bold text-[#FFC72C] mb-4">
+                        학점: C+ (아슬아슬 세이프!)
+                    </div>
+
+                    <button id="restart-btn" class="pixel-btn-secondary w-full py-3.5 rounded-lg text-base font-bold tracking-wider">
+                        다시 도전하기 ↻
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- 하단 모바일 터치 전용 컨트롤 바 -->
+        <footer class="w-full z-20 p-3 bg-[#24162b] border-t-4 border-[#492A34] flex justify-center">
+            <button id="flap-action-btn" class="pixel-btn w-full py-3.5 rounded-xl text-sm sm:text-base font-bold tracking-wider flex items-center justify-center gap-2">
+                <span>🪽 날갯짓 하기 (TAP / SPACE)</span>
+            </button>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * 덕성여자대학교 공식 캐릭터 매뉴얼(2020) 지정 색상 팔레트
+         */
+        const DSWU_COLORS = {
+            WHITE: '#FFFFFF',
+            YELLOW: '#FFC72C',       // PANTONE 123C
+            BURGUNDY: '#B70050',     // PANTONE 215C (덕성 버건디)
+            BROWN: '#492A34',        // PANTONE 19-2118 TCX (외곽선 및 눈)
+            CREAM_SHADOW: '#E2E8F0'  // 입체감 음영
+        };
+
+        /**
+         * Web Audio API 기반 8비트 레트로 사운드 및 배경음악(BGM) 합성기
+         */
+        class RetroAudio {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.bgmTimer = null;
+                this.bgmStep = 0;
+                this.isBgmPlaying = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            // 8비트 칩튠 배경음악 시작 (경쾌하면서 긴박한 시험기간 테마 루프)
+            startBGM() {
+                if (this.isBgmPlaying) return;
+                this.init();
+                this.isBgmPlaying = true;
+                this.bgmStep = 0;
+
+                const melody = [
+                    523.25, 0, 659.25, 783.99, 659.25, 0, 523.25, 587.33,
+                    659.25, 0, 587.33, 523.25, 493.88, 0, 392.00, 0,
+                    440.00, 0, 523.25, 659.25, 587.33, 0, 493.88, 523.25,
+                    587.33, 659.25, 587.33, 493.88, 523.25, 0, 0, 0
+                ];
+                const bass = [
+                    130.81, 130.81, 196.00, 196.00, 130.81, 130.81, 196.00, 196.00,
+                    164.81, 164.81, 246.94, 246.94, 196.00, 196.00, 246.94, 246.94,
+                    174.61, 174.61, 220.00, 220.00, 196.00, 196.00, 246.94, 246.94,
+                    196.00, 196.00, 246.94, 246.94, 130.81, 196.00, 130.81, 0
+                ];
+
+                const tick = () => {
+                    if (!this.isBgmPlaying) return;
+
+                    if (this.enabled && this.ctx && gameState === 'PLAYING') {
+                        const now = this.ctx.currentTime;
+                        const mFreq = melody[this.bgmStep % melody.length];
+                        const bFreq = bass[this.bgmStep % bass.length];
+
+                        // 주 멜로디 (사각파)
+                        if (mFreq > 0) {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = 'square';
+                            osc.frequency.setValueAtTime(mFreq, now);
+                            gain.gain.setValueAtTime(0.025, now);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                            osc.connect(gain);
+                            gain.connect(this.ctx.destination);
+                            osc.start(now);
+                            osc.stop(now + 0.13);
+                        }
+
+                        // 베이스 라인 (삼각파)
+                        if (bFreq > 0) {
+                            const bOsc = this.ctx.createOscillator();
+                            const bGain = this.ctx.createGain();
+                            bOsc.type = 'triangle';
+                            bOsc.frequency.setValueAtTime(bFreq, now);
+                            bGain.gain.setValueAtTime(0.045, now);
+                            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                            bOsc.connect(bGain);
+                            bGain.connect(this.ctx.destination);
+                            bOsc.start(now);
+                            bOsc.stop(now + 0.14);
+                        }
+                    }
+
+                    this.bgmStep++;
+                    const stepDelay = Math.max(105, Math.floor(165 / (speedMultiplier || 1)));
+                    this.bgmTimer = setTimeout(tick, stepDelay);
+                };
+
+                tick();
+            }
+
+            stopBGM() {
+                this.isBgmPlaying = false;
+                if (this.bgmTimer) {
+                    clearTimeout(this.bgmTimer);
+                    this.bgmTimer = null;
+                }
+            }
+
+            playFlap() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(260, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(520, this.ctx.currentTime + 0.09);
+
+                gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.09);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.09);
+            }
+
+            playScore() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(587.33, this.ctx.currentTime);
+                osc.frequency.setValueAtTime(880, this.ctx.currentTime + 0.06);
+
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.16);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.16);
+            }
+
+            playBonus() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.05);
+                    gain.gain.setValueAtTime(0.07, this.ctx.currentTime + idx * 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + idx * 0.05 + 0.08);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + idx * 0.05);
+                    osc.stop(this.ctx.currentTime + idx * 0.05 + 0.08);
+                });
+            }
+
+            playCrash() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(55, this.ctx.currentTime + 0.35);
+
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.35);
+            }
+        }
+
+        const audio = new RetroAudio();
+
+        /**
+         * 덕새 픽셀 아트 렌더러 (DSWU_character_guide.pdf 기반)
+         */
+        function drawPixelDuksae(ctx, x, y, scale, wingFrame, isDead = false) {
+            ctx.save();
+            ctx.translate(Math.round(x), Math.round(y));
+            
+            const p = scale;
+            const px = (gx, gy, gw, gh, color) => {
+                ctx.fillStyle = color;
+                ctx.fillRect(Math.round(gx * p), Math.round(gy * p), Math.round(gw * p), Math.round(gh * p));
+            };
+
+            // 1. 꼬리 (무궁화 꽃잎 버건디 + 노란 수술)
+            px(-11, -3, 4, 6, DSWU_COLORS.BROWN);
+            px(-10, -2, 3, 4, DSWU_COLORS.BURGUNDY);
+            px(-12, -5, 4, 4, DSWU_COLORS.BROWN);
+            px(-11, -4, 3, 3, DSWU_COLORS.BURGUNDY);
+            px(-10, -3, 2, 1, DSWU_COLORS.YELLOW);
+            px(-9, -1, 2, 1, DSWU_COLORS.YELLOW);
+
+            // 2. 다리
+            px(-2, 8, 1, 3, DSWU_COLORS.BROWN);
+            px(-1, 10, 2, 1, DSWU_COLORS.BROWN);
+            px(2, 8, 1, 3, DSWU_COLORS.BROWN);
+            px(3, 10, 2, 1, DSWU_COLORS.BROWN);
+
+            // 3. 몸통 & 머리 외곽선
+            px(-4, -9, 7, 1, DSWU_COLORS.BROWN);
+            px(-6, -8, 10, 1, DSWU_COLORS.BROWN);
+            px(-7, -7, 12, 14, DSWU_COLORS.BROWN);
+            px(-6, 7, 10, 1, DSWU_COLORS.BROWN);
+            px(-4, 8, 7, 1, DSWU_COLORS.BROWN);
+
+            // 머리 꽁지
+            px(-3, -10, 1, 1, DSWU_COLORS.BROWN);
+            px(-4, -11, 1, 1, DSWU_COLORS.BROWN);
+            px(-3, -12, 2, 1, DSWU_COLORS.BROWN);
+
+            // 4. 몸통 흰색 채우기
+            px(-4, -8, 7, 1, DSWU_COLORS.WHITE);
+            px(-5, -7, 9, 1, DSWU_COLORS.WHITE);
+            px(-6, -6, 10, 12, DSWU_COLORS.WHITE);
+            px(-5, 6, 9, 1, DSWU_COLORS.WHITE);
+            px(-4, 7, 7, 1, DSWU_COLORS.WHITE);
+            px(-4, 6, 7, 1, DSWU_COLORS.CREAM_SHADOW);
+
+            // 5. 배 중앙 무궁화 심볼 + 'D' 로고
+            px(0, 1, 3, 5, DSWU_COLORS.BURGUNDY);
+            px(-1, 2, 5, 3, DSWU_COLORS.BURGUNDY);
+            px(0, 2, 1, 3, DSWU_COLORS.WHITE);
+            px(1, 2, 1, 1, DSWU_COLORS.WHITE);
+            px(2, 3, 1, 1, DSWU_COLORS.WHITE);
+            px(1, 4, 1, 1, DSWU_COLORS.WHITE);
+
+            // 6. 얼굴 표정
+            if (!isDead) {
+                px(0, -6, 2, 1, DSWU_COLORS.BROWN);
+                px(3, -6, 2, 1, DSWU_COLORS.BROWN);
+
+                px(0, -5, 2, 2, DSWU_COLORS.BROWN);
+                px(4, -5, 2, 2, DSWU_COLORS.BROWN);
+                px(0, -5, 1, 1, DSWU_COLORS.WHITE);
+                px(4, -5, 1, 1, DSWU_COLORS.WHITE);
+
+                px(2, -3, 2, 1, DSWU_COLORS.BROWN);
+            } else {
+                px(-1, -5, 1, 1, DSWU_COLORS.BROWN);
+                px(0, -4, 1, 1, DSWU_COLORS.BROWN);
+                px(-1, -3, 1, 1, DSWU_COLORS.BROWN);
+
+                px(5, -5, 1, 1, DSWU_COLORS.BROWN);
+                px(4, -4, 1, 1, DSWU_COLORS.BROWN);
+                px(5, -3, 1, 1, DSWU_COLORS.BROWN);
+
+                px(-4, -5, 1, 2, '#67e8f9');
+                px(2, -3, 2, 2, DSWU_COLORS.BROWN);
+            }
+
+            // 7. 뺨 무궁화 볼터치
+            px(-2, -2, 2, 2, '#f472b6');
+            px(4, -2, 2, 2, '#f472b6');
+
+            // 8. 날개 애니메이션
+            if (wingFrame === 0) {
+                px(-5, -3, 4, 3, DSWU_COLORS.BROWN);
+                px(-4, -2, 3, 2, DSWU_COLORS.WHITE);
+                px(-5, -3, 2, 2, DSWU_COLORS.BURGUNDY);
+            } else if (wingFrame === 1) {
+                px(-5, -1, 4, 3, DSWU_COLORS.BROWN);
+                px(-4, 0, 3, 2, DSWU_COLORS.WHITE);
+                px(-5, 0, 2, 2, DSWU_COLORS.BURGUNDY);
+            } else {
+                px(-4, 1, 4, 3, DSWU_COLORS.BROWN);
+                px(-3, 1, 2, 2, DSWU_COLORS.WHITE);
+                px(-4, 2, 2, 2, DSWU_COLORS.BURGUNDY);
+            }
+
+            ctx.restore();
+        }
+
+        // 시작 화면 프리뷰 애니메이션
+        const previewCanvas = document.getElementById('previewCanvas');
+        const previewCtx = previewCanvas.getContext('2d');
+        let previewTick = 0;
+        function animatePreview() {
+            previewCtx.clearRect(0, 0, 64, 64);
+            const bobY = Math.sin(previewTick * 0.1) * 3;
+            const wing = Math.floor(previewTick / 8) % 3;
+            drawPixelDuksae(previewCtx, 34, 34 + bobY, 2.3, wing, false);
+            previewTick++;
+            requestAnimationFrame(animatePreview);
+        }
+        animatePreview();
+
+        /**
+         * 메인 게임 엔진 로직
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+        const gameWrapper = document.getElementById('game-wrapper');
+
+        const hudScore = document.getElementById('hud-score');
+        const hudBest = document.getElementById('hud-best');
+        const hudSpeed = document.getElementById('hud-speed');
+        const startScreen = document.getElementById('start-screen');
+        const gameoverScreen = document.getElementById('gameover-screen');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const flapActionBtn = document.getElementById('flap-action-btn');
+        const soundToggle = document.getElementById('sound-toggle');
+
+        const finalScoreEl = document.getElementById('final-score');
+        const finalTimeEl = document.getElementById('final-time');
+        const finalBestEl = document.getElementById('final-best');
+        const deathReasonEl = document.getElementById('death-reason');
+        const gradeCommentEl = document.getElementById('grade-comment');
+
+        let gameState = 'START';
+        let width = 360;
+        let height = 640;
+        let frameCount = 0;
+        let score = 0;
+        let bestScore = parseInt(localStorage.getItem('duksae_exam_best') || '0', 10);
+        let startTime = 0;
+        let survivalSeconds = 0;
+        let speedMultiplier = 1.0;
+
+        hudBest.textContent = bestScore;
+
+        soundToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            audio.enabled = !audio.enabled;
+            soundToggle.textContent = audio.enabled ? '🔊' : '🔇';
+        });
+
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            width = rect.width;
+            height = rect.height;
+            canvas.width = width;
+            canvas.height = height;
+            initBackgroundElements();
+        }
+
+        const duksae = {
+            x: 80,
+            y: 250,
+            vy: 0,
+            gravity: 0.36,
+            jumpStrength: -6.6,
+            radius: 15,
+            rotation: 0,
+            wingTimer: 0,
+            wingFrame: 0,
+
+            reset() {
+                this.x = Math.min(95, width * 0.24);
+                this.y = height * 0.45;
+                this.vy = 0;
+                this.rotation = 0;
+                this.wingFrame = 0;
+            },
+
+            flap() {
+                this.vy = this.jumpStrength;
+                this.wingFrame = 0;
+                this.wingTimer = 0;
+                audio.playFlap();
+                createFeatherParticles(this.x - 10, this.y + 5);
+            },
+
+            update() {
+                this.vy += this.gravity;
+                if (this.vy > 9) this.vy = 9;
+                this.y += this.vy;
+
+                const targetRot = Math.min(Math.PI / 4, Math.max(-Math.PI / 6, this.vy * 0.065));
+                this.rotation += (targetRot - this.rotation) * 0.15;
+
+                this.wingTimer++;
+                const flapInterval = this.vy < 0 ? 4 : 9;
+                if (this.wingTimer >= flapInterval) {
+                    this.wingTimer = 0;
+                    this.wingFrame = (this.wingFrame + 1) % 3;
+                }
+            },
+
+            draw(isDead) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                drawPixelDuksae(ctx, 0, 0, 2.0, this.wingFrame, isDead);
+                ctx.restore();
+            }
+        };
+
+        let pillars = [];
+        let flyingPapers = [];
+        let coffeeItems = [];
+        let particles = [];
+        let floatingTexts = [];
+
+        let stars = [];
+        let clouds = [];
+        let buildings = [];
+        let bgScrollX = 0;
+
+        function lerpColor(hex1, hex2, t) {
+            const c1 = parseInt(hex1.slice(1), 16);
+            const c2 = parseInt(hex2.slice(1), 16);
+            const r1 = (c1 >> 16) & 255, g1 = (c1 >> 8) & 255, b1 = c1 & 255;
+            const r2 = (c2 >> 16) & 255, g2 = (c2 >> 8) & 255, b2 = c2 & 255;
+            const r = Math.round(r1 + (r2 - r1) * t);
+            const g = Math.round(g1 + (g2 - g1) * t);
+            const b = Math.round(b1 + (b2 - b1) * t);
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        function initBackgroundElements() {
+            stars = [];
+            for (let i = 0; i < 35; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * (height * 0.65),
+                    size: Math.random() < 0.7 ? 2 : 3,
+                    blinkOffset: Math.random() * 100
+                });
+            }
+
+            clouds = [];
+            for (let i = 0; i < 6; i++) {
+                clouds.push({
+                    x: Math.random() * width,
+                    y: 35 + Math.random() * (height * 0.35),
+                    w: 44 + Math.floor(Math.random() * 28),
+                    speed: 0.25 + Math.random() * 0.25
+                });
+            }
+
+            buildings = [];
+            let bx = 0;
+            while (bx < width + 200) {
+                const bw = 45 + Math.floor(Math.random() * 40);
+                const bh = 60 + Math.floor(Math.random() * 90);
+                buildings.push({
+                    x: bx,
+                    w: bw,
+                    h: bh,
+                    windows: Array.from({ length: 6 }, () => Math.random() < 0.55)
+                });
+                bx += bw + 8;
+            }
+        }
+
+        function createFeatherParticles(x, y) {
+            for (let i = 0; i < 4; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: -1 - Math.random() * 2,
+                    vy: (Math.random() - 0.5) * 2,
+                    size: 3,
+                    color: i % 2 === 0 ? DSWU_COLORS.WHITE : DSWU_COLORS.BURGUNDY,
+                    life: 22
+                });
+            }
+        }
+
+        function createFloatingText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 45 });
+        }
+
+        function spawnPillar() {
+            const gapHeight = Math.max(132, 165 - (speedMultiplier - 1) * 18);
+            const minMargin = 65;
+            const groundHeight = 36;
+            const availableHeight = height - groundHeight - gapHeight - minMargin * 2;
+            const topHeight = minMargin + Math.random() * Math.max(20, availableHeight);
+            const bottomY = topHeight + gapHeight;
+            const pillarWidth = 54;
+
+            pillars.push({
+                x: width + 20,
+                w: pillarWidth,
+                topHeight: topHeight,
+                bottomY: bottomY,
+                passed: false
+            });
+
+            if (Math.random() < 0.45) {
+                coffeeItems.push({
+                    x: width + 20 + pillarWidth / 2,
+                    y: topHeight + gapHeight / 2 + (Math.random() - 0.5) * 30,
+                    w: 20,
+                    h: 26,
+                    collected: false,
+                    bobOffset: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function spawnFlyingPaper() {
+            const isFGrade = Math.random() < 0.35;
+            const groundHeight = 36;
+            const spawnY = 55 + Math.random() * (height - groundHeight - 110);
+
+            flyingPapers.push({
+                x: width + 30,
+                y: spawnY,
+                baseY: spawnY,
+                w: 30,
+                h: 22,
+                speed: (isFGrade ? 4.3 : 3.6) * speedMultiplier,
+                waveSpeed: 0.06 + Math.random() * 0.04,
+                waveAmp: 12 + Math.random() * 14,
+                phase: Math.random() * Math.PI * 2,
+                type: isFGrade ? 'F_GRADE' : 'ASSIGNMENT'
+            });
+        }
+
+        function startGame() {
+            audio.init();
+            audio.startBGM();
+            gameState = 'PLAYING';
+            score = 0;
+            frameCount = 0;
+            speedMultiplier = 1.0;
+            startTime = performance.now();
+            survivalSeconds = 0;
+
+            pillars = [];
+            flyingPapers = [];
+            coffeeItems = [];
+            particles = [];
+            floatingTexts = [];
+
+            duksae.reset();
+            duksae.flap();
+
+            hudScore.textContent = '0';
+            hudSpeed.textContent = '1.0x';
+
+            startScreen.classList.add('hidden');
+            gameoverScreen.classList.add('hidden');
+            gameWrapper.classList.remove('shake-effect');
+        }
+
+        function triggerGameOver(reason) {
+            if (gameState === 'GAMEOVER') return;
+            gameState = 'GAMEOVER';
+            audio.stopBGM();
+            audio.playCrash();
+            gameWrapper.classList.add('shake-effect');
+
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('duksae_exam_best', bestScore.toString());
+                hudBest.textContent = bestScore;
+            }
+
+            let gradeText = '학점: F (교수님 죄송합니다...)';
+            if (score >= 500) gradeText = '학점: A+ (과탑 장학금 확정! 🏆)';
+            else if (score >= 300) gradeText = '학점: A0 (시험기간 완벽 승리!)';
+            else if (score >= 180) gradeText = '학점: B+ (밤샘의 보람이 있다!)';
+            else if (score >= 80) gradeText = '학점: C+ (아슬아슬 세이프!)';
+
+            deathReasonEl.textContent = reason;
+            gradeCommentEl.textContent = gradeText;
+            finalScoreEl.textContent = score + '점';
+            finalTimeEl.textContent = survivalSeconds.toFixed(1) + '초';
+            finalBestEl.textContent = bestScore + '점';
+
+            setTimeout(() => {
+                gameoverScreen.classList.remove('hidden');
+            }, 350);
+        }
+
+        function handleFlapInput(e) {
+            if (e && e.type === 'keydown') {
+                if (e.code !== 'Space' && e.code !== 'ArrowUp') return;
+                e.preventDefault();
+            }
+            if (gameState === 'PLAYING') {
+                duksae.flap();
+            }
+        }
+
+        window.addEventListener('keydown', handleFlapInput);
+        
+        container.addEventListener('pointerdown', (e) => {
+            if (gameState === 'PLAYING') {
+                e.preventDefault();
+                duksae.flap();
+            }
+        });
+
+        flapActionBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (gameState === 'PLAYING') {
+                duksae.flap();
+            } else if (gameState === 'START') {
+                startGame();
+            }
+        });
+
+        startBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startGame();
+        });
+
+        restartBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startGame();
+        });
+
+        function checkCircleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
+            const closestX = Math.max(rx, Math.min(cx, rx + rw));
+            const closestY = Math.max(ry, Math.min(cy, ry + rh));
+            const dx = cx - closestX;
+            const dy = cy - closestY;
+            return (dx * dx + dy * dy) < (cr * cr);
+        }
+
+        /**
+         * 낮 하늘 -> 노을 -> 밤 -> 새벽 -> 다시 낮 순환 배경 렌더러
+         */
+        function drawBackground() {
+            const cycleDuration = 48;
+            const cycle = gameState === 'START' ? 0.1 : (survivalSeconds % cycleDuration) / cycleDuration;
+
+            let topSky, midSky, botSky;
+            let nightFactor = 0;
+            let sunsetFactor = 0;
+
+            if (cycle < 0.35) {
+                topSky = '#38bdf8';
+                midSky = '#7dd3fc';
+                botSky = '#e0f2fe';
+                nightFactor = 0;
+            } else if (cycle < 0.5) {
+                const t = (cycle - 0.35) / 0.15;
+                if (t < 0.5) {
+                    const st = t * 2;
+                    topSky = lerpColor('#38bdf8', '#4c1d95', st);
+                    midSky = lerpColor('#7dd3fc', '#db2777', st);
+                    botSky = lerpColor('#e0f2fe', '#fb923c', st);
+                    nightFactor = st * 0.4;
+                    sunsetFactor = st;
+                } else {
+                    const st = (t - 0.5) * 2;
+                    topSky = lerpColor('#4c1d95', '#120c24', st);
+                    midSky = lerpColor('#db2777', '#25173d', st);
+                    botSky = lerpColor('#fb923c', '#3d1c3a', st);
+                    nightFactor = 0.4 + st * 0.6;
+                    sunsetFactor = 1 - st;
+                }
+            } else if (cycle < 0.85) {
+                topSky = '#120c24';
+                midSky = '#25173d';
+                botSky = '#3d1c3a';
+                nightFactor = 1;
+            } else {
+                const t = (cycle - 0.85) / 0.15;
+                if (t < 0.5) {
+                    const st = t * 2;
+                    topSky = lerpColor('#120c24', '#312e81', st);
+                    midSky = lerpColor('#25173d', '#be185d', st);
+                    botSky = lerpColor('#3d1c3a', '#f472b6', st);
+                    nightFactor = 1 - st * 0.5;
+                } else {
+                    const st = (t - 0.5) * 2;
+                    topSky = lerpColor('#312e81', '#38bdf8', st);
+                    midSky = lerpColor('#be185d', '#7dd3fc', st);
+                    botSky = lerpColor('#f472b6', '#e0f2fe', st);
+                    nightFactor = 0.5 * (1 - st);
+                }
+            }
+
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+            skyGrad.addColorStop(0, topSky);
+            skyGrad.addColorStop(0.55, midSky);
+            skyGrad.addColorStop(1, botSky);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            const celestialX = width - 75;
+            const celestialY = 65;
+
+            if (nightFactor < 0.85) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, 1 - nightFactor * 1.3);
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+                ctx.fillRect(celestialX - 24, celestialY - 24, 48, 48);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(celestialX - 18, celestialY - 14, 36, 28);
+                ctx.fillRect(celestialX - 14, celestialY - 18, 28, 36);
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(celestialX - 12, celestialY - 12, 24, 24);
+                ctx.restore();
+            }
+
+            if (nightFactor > 0.25) {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, (nightFactor - 0.25) * 1.4);
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(celestialX - 16, celestialY - 16, 32, 32);
+                ctx.fillStyle = '#fde047';
+                ctx.fillRect(celestialX - 20, celestialY - 12, 40, 24);
+                ctx.fillRect(celestialX - 12, celestialY - 20, 24, 40);
+                ctx.fillStyle = '#eab308';
+                ctx.fillRect(celestialX - 8, celestialY - 6, 6, 6);
+                ctx.fillRect(celestialX + 4, celestialY + 4, 8, 6);
+                ctx.restore();
+            }
+
+            if (nightFactor < 0.9) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, 1 - nightFactor * 1.1);
+                const cloudMain = sunsetFactor > 0.3 ? '#fed7aa' : '#ffffff';
+                const cloudShadow = sunsetFactor > 0.3 ? '#fdba74' : '#cbd5e1';
+
+                clouds.forEach(c => {
+                    if (gameState === 'PLAYING') {
+                        c.x -= c.speed * speedMultiplier;
+                        if (c.x + c.w < -20) c.x = width + 20;
+                    }
+                    const cx = Math.round(c.x);
+                    const cy = Math.round(c.y);
+                    ctx.fillStyle = cloudShadow;
+                    ctx.fillRect(cx + 4, cy + 12, c.w - 4, 6);
+                    ctx.fillStyle = cloudMain;
+                    ctx.fillRect(cx, cy + 6, c.w, 10);
+                    ctx.fillRect(cx + 8, cy, c.w - 16, 8);
+                });
+                ctx.restore();
+            }
+
+            if (nightFactor > 0.35) {
+                const starVis = Math.min(1, (nightFactor - 0.35) * 1.6);
+                stars.forEach(star => {
+                    const alpha = starVis * (0.4 + 0.6 * Math.abs(Math.sin((frameCount + star.blinkOffset) * 0.04)));
+                    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                    ctx.fillRect(Math.round(star.x), Math.round(star.y), star.size, star.size);
+                });
+            }
+
+            const groundY = height - 36;
+            const bgSpeed = gameState === 'PLAYING' ? 0.7 * speedMultiplier : 0.3;
+            bgScrollX = (bgScrollX + bgSpeed) % 400;
+
+            const bldgBodyColor = lerpColor('#94a3b8', '#1b112c', nightFactor);
+            const bldgRoofColor = lerpColor('#64748b', '#2d1c47', nightFactor);
+
+            buildings.forEach((b, idx) => {
+                let drawX = b.x - (frameCount * bgSpeed) % (width + 250);
+                if (drawX < -b.w - 20) drawX += (width + 250);
+
+                const by = groundY - b.h;
+                ctx.fillStyle = bldgBodyColor;
+                ctx.fillRect(Math.round(drawX), Math.round(by), b.w, b.h);
+                
+                ctx.fillStyle = bldgRoofColor;
+                ctx.fillRect(Math.round(drawX), Math.round(by), b.w, 4);
+
+                const cols = 2;
+                const rows = 3;
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const winIdx = r * cols + c;
+                        if (nightFactor > 0.45) {
+                            if (b.windows[winIdx]) {
+                                ctx.fillStyle = (idx + r) % 3 === 0 ? '#FFC72C' : '#fef9c3';
+                            } else {
+                                ctx.fillStyle = '#140c21';
+                            }
+                        } else {
+                            ctx.fillStyle = '#e0f2fe';
+                        }
+                        ctx.fillRect(
+                            Math.round(drawX + 10 + c * 18),
+                            Math.round(by + 14 + r * 20),
+                            8,
+                            10
+                        );
+                    }
+                }
+            });
+
+            const grassColor = lerpColor('#22c55e', '#492A34', nightFactor);
+            const groundBaseColor = lerpColor('#78350f', '#2b1924', nightFactor);
+            const tileStripeColor = lerpColor('#16a34a', '#B70050', nightFactor);
+
+            ctx.fillStyle = grassColor;
+            ctx.fillRect(0, groundY, width, 6);
+            ctx.fillStyle = groundBaseColor;
+            ctx.fillRect(0, groundY + 6, width, 30);
+
+            const tileOffset = Math.floor((frameCount * 2.7 * speedMultiplier) % 24);
+            ctx.fillStyle = tileStripeColor;
+            for (let gx = -tileOffset; gx < width; gx += 24) {
+                ctx.fillRect(gx, groundY + 6, 12, 4);
+            }
+        }
+
+        function drawPillar(p) {
+            const groundY = height - 36;
+            const bookColors = ['#B70050', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b'];
+
+            const topBookH = 18;
+            let curY = p.topHeight - topBookH;
+            let bookIdx = 0;
+            while (curY > -topBookH) {
+                const color = bookColors[bookIdx % bookColors.length];
+                ctx.fillStyle = DSWU_COLORS.BROWN;
+                ctx.fillRect(Math.round(p.x), Math.round(curY), p.w, topBookH);
+                ctx.fillStyle = color;
+                ctx.fillRect(Math.round(p.x + 3), Math.round(curY + 2), p.w - 6, topBookH - 4);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(Math.round(p.x + 6), Math.round(curY + 5), p.w - 12, topBookH - 10);
+                
+                curY -= topBookH;
+                bookIdx++;
+            }
+
+            let bCurY = p.bottomY;
+            let bBookIdx = 2;
+            while (bCurY < groundY) {
+                const drawH = Math.min(topBookH, groundY - bCurY);
+                const color = bookColors[bBookIdx % bookColors.length];
+                
+                ctx.fillStyle = DSWU_COLORS.BROWN;
+                ctx.fillRect(Math.round(p.x), Math.round(bCurY), p.w, drawH);
+                if (drawH > 4) {
+                    ctx.fillStyle = color;
+                    ctx.fillRect(Math.round(p.x + 3), Math.round(bCurY + 2), p.w - 6, drawH - 4);
+                }
+                if (drawH > 10) {
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(Math.round(p.x + 6), Math.round(bCurY + 5), p.w - 12, drawH - 10);
+                }
+
+                bCurY += topBookH;
+                bBookIdx++;
+            }
+        }
+
+        function drawFlyingPaper(paper) {
+            const x = Math.round(paper.x);
+            const y = Math.round(paper.y);
+
+            if (paper.x > width - 10) {
+                ctx.fillStyle = paper.type === 'F_GRADE' ? '#ef4444' : '#FFC72C';
+                ctx.font = 'bold 14px "Press Start 2P", monospace';
+                ctx.fillText('!', width - 22, y + 14);
+            }
+
+            ctx.save();
+            ctx.fillStyle = DSWU_COLORS.BROWN;
+            ctx.fillRect(x - 2, y - 2, paper.w + 4, paper.h + 4);
+
+            ctx.fillStyle = paper.type === 'F_GRADE' ? '#fee2e2' : '#FFFFFF';
+            ctx.fillRect(x, y, paper.w, paper.h);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(x + paper.w - 6, y, 6, 6);
+
+            if (paper.type === 'F_GRADE') {
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(x + 6, y + 4, 8, 3);
+                ctx.fillRect(x + 6, y + 4, 3, 14);
+                ctx.fillRect(x + 6, y + 10, 6, 3);
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(x + 17, y + 8, 8, 2);
+                ctx.fillRect(x + 17, y + 13, 8, 2);
+            } else {
+                ctx.fillStyle = DSWU_COLORS.BURGUNDY;
+                ctx.fillRect(x + 4, y + 4, 12, 3);
+                ctx.fillStyle = '#64748b';
+                ctx.fillRect(x + 4, y + 10, 20, 2);
+                ctx.fillRect(x + 4, y + 14, 16, 2);
+                ctx.fillRect(x + 4, y + 18, 18, 2);
+            }
+            ctx.restore();
+        }
+
+        function drawCoffeeItem(item) {
+            const x = Math.round(item.x - item.w / 2);
+            const y = Math.round(item.y - item.h / 2 + Math.sin(frameCount * 0.1 + item.bobOffset) * 4);
+
+            ctx.fillStyle = DSWU_COLORS.BURGUNDY;
+            ctx.fillRect(x + 11, y - 5, 3, 7);
+
+            ctx.fillStyle = DSWU_COLORS.BROWN;
+            ctx.fillRect(x + 2, y + 2, 16, 22);
+
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(x + 4, y + 4, 12, 18);
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(x + 4, y + 8, 12, 14);
+
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(x + 5, y + 6, 4, 4);
+            ctx.fillRect(x + 11, y + 7, 4, 4);
+
+            ctx.fillStyle = DSWU_COLORS.BURGUNDY;
+            ctx.fillRect(x + 3, y + 12, 14, 6);
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, width, height);
+
+            drawBackground();
+
+            if (gameState === 'START') {
+                const idleY = height * 0.45 + Math.sin(frameCount * 0.08) * 8;
+                const wing = Math.floor(frameCount / 8) % 3;
+                drawPixelDuksae(ctx, Math.min(95, width * 0.24), idleY, 2.0, wing, false);
+                frameCount++;
+            } 
+            else if (gameState === 'PLAYING') {
+                frameCount++;
+
+                survivalSeconds = (performance.now() - startTime) / 1000;
+                speedMultiplier = Math.min(2.2, 1.0 + survivalSeconds * 0.022);
+                hudSpeed.textContent = speedMultiplier.toFixed(1) + 'x';
+
+                if (frameCount % 10 === 0) {
+                    score += 1;
+                    hudScore.textContent = score;
+                }
+
+                duksae.update();
+
+                const groundY = height - 36;
+                if (duksae.y - duksae.radius < 0) {
+                    duksae.y = duksae.radius;
+                    duksae.vy = 0;
+                }
+                if (duksae.y + duksae.radius > groundY) {
+                    duksae.y = groundY - duksae.radius;
+                    triggerGameOver('민주동산 바닥에 추락했습니다!');
+                }
+
+                const pillarInterval = Math.max(75, Math.floor(135 / speedMultiplier));
+                if (frameCount % pillarInterval === 0) {
+                    spawnPillar();
+                }
+
+                const paperInterval = Math.max(65, Math.floor(125 / speedMultiplier));
+                if (survivalSeconds >= 8.0 && frameCount % paperInterval === Math.floor(paperInterval / 2)) {
+                    spawnFlyingPaper();
+                }
+
+                const moveSpeed = 2.7 * speedMultiplier;
+                for (let i = pillars.length - 1; i >= 0; i--) {
+                    const p = pillars[i];
+                    p.x -= moveSpeed;
+
+                    if (!p.passed && p.x + p.w < duksae.x) {
+                        p.passed = true;
+                        score += 10;
+                        hudScore.textContent = score;
+                        audio.playScore();
+                        createFloatingText(duksae.x, duksae.y - 25, '+10', '#FFC72C');
+                    }
+
+                    if (checkCircleRectCollision(duksae.x, duksae.y, duksae.radius, p.x, 0, p.w, p.topHeight)) {
+                        triggerGameOver('전공서적 탑에 부딪혔습니다!');
+                    }
+                    if (checkCircleRectCollision(duksae.x, duksae.y, duksae.radius, p.x, p.bottomY, p.w, groundY - p.bottomY)) {
+                        triggerGameOver('전공서적 탑에 부딪혔습니다!');
+                    }
+
+                    if (p.x + p.w < -20) {
+                        pillars.splice(i, 1);
+                    }
+                }
+
+                for (let i = flyingPapers.length - 1; i >= 0; i--) {
+                    const paper = flyingPapers[i];
+                    paper.x -= paper.speed;
+                    paper.phase += paper.waveSpeed;
+                    paper.y = paper.baseY + Math.sin(paper.phase) * paper.waveAmp;
+
+                    if (checkCircleRectCollision(duksae.x, duksae.y, duksae.radius - 2, paper.x, paper.y, paper.w, paper.h)) {
+                        const msg = paper.type === 'F_GRADE'
+                            ? '날아오는 F학점 성적표에 맞았습니다!'
+                            : '기습 과제 폭탄에 맞았습니다!';
+                        triggerGameOver(msg);
+                    }
+
+                    if (paper.x + paper.w < -30) {
+                        flyingPapers.splice(i, 1);
+                    }
+                }
+
+                for (let i = coffeeItems.length - 1; i >= 0; i--) {
+                    const item = coffeeItems[i];
+                    item.x -= moveSpeed;
+
+                    if (!item.collected && checkCircleRectCollision(duksae.x, duksae.y, duksae.radius + 4, item.x - item.w/2, item.y - item.h/2, item.w, item.h)) {
+                        item.collected = true;
+                        score += 50;
+                        hudScore.textContent = score;
+                        audio.playBonus();
+                        createFloatingText(item.x, item.y - 15, '아아 충전! +50', '#67e8f9');
+                    }
+
+                    if (item.collected || item.x < -30) {
+                        coffeeItems.splice(i, 1);
+                    }
+                }
+            }
+
+            pillars.forEach(drawPillar);
+            coffeeItems.forEach(drawCoffeeItem);
+            flyingPapers.forEach(drawFlyingPaper);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life--;
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            if (gameState !== 'START') {
+                duksae.draw(gameState === 'GAMEOVER');
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 0.8;
+                ft.life--;
+                ctx.font = 'bold 12px "Galmuri11", monospace';
+                ctx.fillStyle = '#000';
+                ctx.fillText(ft.text, Math.round(ft.x - 19), Math.round(ft.y + 1));
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, Math.round(ft.x - 20), Math.round(ft.y));
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function() {
+            resizeCanvas();
+            duksae.reset();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
