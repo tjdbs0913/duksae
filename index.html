@@ -151,7 +151,7 @@
 
                     <!-- 조작법 및 아이템 안내 -->
                     <div class="w-full text-left bg-[#1b0e16]/80 p-3 rounded-lg border-2 border-[#492A34] mb-4 text-[11px] space-y-1.5 text-pink-100">
-                        <div>👆 <span class="text-[#FFC72C] font-bold">화면 터치 / 스페이스바</span> : 날갯짓 상승</div>
+                        <div>👆 <span class="text-[#FFC72C] font-bold">화면 터치</span> : 날갯짓 상승</div>
                         <div>📚 <span class="text-rose-300 font-bold">전공서적 & 과제종이</span> : 부딪히면 게임오버!</div>
                         <div>🧊 <span class="text-cyan-300 font-bold">아이스 아메리카노</span> : 획득 시 +50점 보너스</div>
                     </div>
@@ -201,7 +201,7 @@
         <!-- 하단 모바일 터치 전용 컨트롤 바 -->
         <footer class="w-full z-20 p-3 bg-[#24162b] border-t-4 border-[#492A34] flex justify-center">
             <button id="flap-action-btn" class="pixel-btn w-full py-3.5 rounded-xl text-sm sm:text-base font-bold tracking-wider flex items-center justify-center gap-2">
-                <span>🪽 날갯짓 하기 (TAP / SPACE)</span>
+                <span>🪽 날갯짓 하기</span>
             </button>
         </footer>
     </div>
@@ -399,7 +399,7 @@
         const audio = new RetroAudio();
 
         /**
-         * 덕새 픽셀 아트 렌더러 (DSWU_character_guide.pdf 기반)
+         * 덕새 픽셀 아트 렌더러 (DSWU_character_guide.pdf 기반 - 더욱 동글동글하고 귀여운 비율 적용)
          */
         function drawPixelDuksae(ctx, x, y, scale, wingFrame, isDead = false) {
             ctx.save();
@@ -419,31 +419,33 @@
             px(-10, -3, 2, 1, DSWU_COLORS.YELLOW);
             px(-9, -1, 2, 1, DSWU_COLORS.YELLOW);
 
-            // 2. 다리
+            // 2. 앙증맞은 다리
             px(-2, 8, 1, 3, DSWU_COLORS.BROWN);
             px(-1, 10, 2, 1, DSWU_COLORS.BROWN);
             px(2, 8, 1, 3, DSWU_COLORS.BROWN);
             px(3, 10, 2, 1, DSWU_COLORS.BROWN);
 
-            // 3. 몸통 & 머리 외곽선
+            // 3. 포동포동한 몸통 & 머리 외곽선
             px(-4, -9, 7, 1, DSWU_COLORS.BROWN);
             px(-6, -8, 10, 1, DSWU_COLORS.BROWN);
-            px(-7, -7, 12, 14, DSWU_COLORS.BROWN);
-            px(-6, 7, 10, 1, DSWU_COLORS.BROWN);
-            px(-4, 8, 7, 1, DSWU_COLORS.BROWN);
+            px(-7, -7, 12, 6, DSWU_COLORS.BROWN);
+            px(-8, -1, 14, 7, DSWU_COLORS.BROWN);
+            px(-7, 6, 12, 2, DSWU_COLORS.BROWN);
+            px(-5, 8, 9, 1, DSWU_COLORS.BROWN);
 
-            // 머리 꽁지
-            px(-3, -10, 1, 1, DSWU_COLORS.BROWN);
-            px(-4, -11, 1, 1, DSWU_COLORS.BROWN);
-            px(-3, -12, 2, 1, DSWU_COLORS.BROWN);
+            // 귀여운 머리 꽁지 깃털
+            px(-2, -10, 1, 1, DSWU_COLORS.BROWN);
+            px(-3, -11, 2, 1, DSWU_COLORS.BROWN);
+            px(-2, -12, 2, 1, DSWU_COLORS.BROWN);
 
             // 4. 몸통 흰색 채우기
             px(-4, -8, 7, 1, DSWU_COLORS.WHITE);
             px(-5, -7, 9, 1, DSWU_COLORS.WHITE);
-            px(-6, -6, 10, 12, DSWU_COLORS.WHITE);
-            px(-5, 6, 9, 1, DSWU_COLORS.WHITE);
+            px(-6, -6, 10, 5, DSWU_COLORS.WHITE);
+            px(-7, -1, 12, 7, DSWU_COLORS.WHITE);
+            px(-6, 6, 10, 1, DSWU_COLORS.WHITE);
             px(-4, 7, 7, 1, DSWU_COLORS.WHITE);
-            px(-4, 6, 7, 1, DSWU_COLORS.CREAM_SHADOW);
+            px(-5, 6, 9, 1, DSWU_COLORS.CREAM_SHADOW);
 
             // 5. 배 중앙 무궁화 심볼 + 'D' 로고
             px(0, 1, 3, 5, DSWU_COLORS.BURGUNDY);
@@ -453,17 +455,21 @@
             px(2, 3, 1, 1, DSWU_COLORS.WHITE);
             px(1, 4, 1, 1, DSWU_COLORS.WHITE);
 
-            // 6. 얼굴 표정
+            // 6. 동글동글한 얼굴 표정
             if (!isDead) {
-                px(0, -6, 2, 1, DSWU_COLORS.BROWN);
-                px(3, -6, 2, 1, DSWU_COLORS.BROWN);
+                // 앙증맞은 눈썹
+                px(0, -7, 2, 1, DSWU_COLORS.BROWN);
+                px(4, -7, 2, 1, DSWU_COLORS.BROWN);
 
+                // 초롱초롱한 큰 눈망울 + 반짝이 하이라이트
                 px(0, -5, 2, 2, DSWU_COLORS.BROWN);
                 px(4, -5, 2, 2, DSWU_COLORS.BROWN);
                 px(0, -5, 1, 1, DSWU_COLORS.WHITE);
                 px(4, -5, 1, 1, DSWU_COLORS.WHITE);
 
-                px(2, -3, 2, 1, DSWU_COLORS.BROWN);
+                // 귀여운 부리(입)
+                px(2, -3, 2, 1, DSWU_COLORS.BURGUNDY);
+                px(2, -2, 1, 1, DSWU_COLORS.BROWN);
             } else {
                 px(-1, -5, 1, 1, DSWU_COLORS.BROWN);
                 px(0, -4, 1, 1, DSWU_COLORS.BROWN);
@@ -478,22 +484,22 @@
             }
 
             // 7. 뺨 무궁화 볼터치
-            px(-2, -2, 2, 2, '#f472b6');
-            px(4, -2, 2, 2, '#f472b6');
+            px(-2, -3, 2, 2, '#f472b6');
+            px(5, -3, 2, 2, '#f472b6');
 
             // 8. 날개 애니메이션
             if (wingFrame === 0) {
-                px(-5, -3, 4, 3, DSWU_COLORS.BROWN);
-                px(-4, -2, 3, 2, DSWU_COLORS.WHITE);
-                px(-5, -3, 2, 2, DSWU_COLORS.BURGUNDY);
+                px(-6, -3, 4, 3, DSWU_COLORS.BROWN);
+                px(-5, -2, 3, 2, DSWU_COLORS.WHITE);
+                px(-6, -3, 2, 2, DSWU_COLORS.BURGUNDY);
             } else if (wingFrame === 1) {
-                px(-5, -1, 4, 3, DSWU_COLORS.BROWN);
-                px(-4, 0, 3, 2, DSWU_COLORS.WHITE);
-                px(-5, 0, 2, 2, DSWU_COLORS.BURGUNDY);
+                px(-6, -1, 4, 3, DSWU_COLORS.BROWN);
+                px(-5, 0, 3, 2, DSWU_COLORS.WHITE);
+                px(-6, 0, 2, 2, DSWU_COLORS.BURGUNDY);
             } else {
-                px(-4, 1, 4, 3, DSWU_COLORS.BROWN);
-                px(-3, 1, 2, 2, DSWU_COLORS.WHITE);
-                px(-4, 2, 2, 2, DSWU_COLORS.BURGUNDY);
+                px(-5, 1, 4, 3, DSWU_COLORS.BROWN);
+                px(-4, 1, 2, 2, DSWU_COLORS.WHITE);
+                px(-5, 2, 2, 2, DSWU_COLORS.BURGUNDY);
             }
 
             ctx.restore();
@@ -745,7 +751,7 @@
             audio.startBGM();
             gameState = 'PLAYING';
             score = 0;
-            frameCount = 0;
+            frameCount = 45; // 시작 후 약 3~4초 내 첫 장애물이 화면에 등장하도록 오프셋 설정
             speedMultiplier = 1.0;
             startTime = performance.now();
             survivalSeconds = 0;
@@ -781,10 +787,11 @@
             }
 
             let gradeText = '학점: F (교수님 죄송합니다...)';
-            if (score >= 500) gradeText = '학점: A+ (과탑 장학금 확정! 🏆)';
-            else if (score >= 300) gradeText = '학점: A0 (시험기간 완벽 승리!)';
-            else if (score >= 180) gradeText = '학점: B+ (밤샘의 보람이 있다!)';
-            else if (score >= 80) gradeText = '학점: C+ (아슬아슬 세이프!)';
+            if (score >= 600) gradeText = '학점: A+ (과탑 장학금 확정! 🏆)';
+            else if (score >= 500) gradeText = '학점: A0 (시험기간 완벽 승리!)';
+            else if (score >= 400) gradeText = '학점: B+ (밤샘의 보람이 있다!)';
+            else if (score >= 300) gradeText = '학점: B0 (무난하게 학점 방어!)';
+            else if (score >= 200) gradeText = '학점: C+ (아슬아슬 세이프!)';
 
             deathReasonEl.textContent = reason;
             gradeCommentEl.textContent = gradeText;
@@ -1147,7 +1154,7 @@
                 speedMultiplier = Math.min(2.2, 1.0 + survivalSeconds * 0.022);
                 hudSpeed.textContent = speedMultiplier.toFixed(1) + 'x';
 
-                if (frameCount % 10 === 0) {
+                if (frameCount % 5 === 0) {
                     score += 1;
                     hudScore.textContent = score;
                 }
@@ -1164,12 +1171,12 @@
                     triggerGameOver('민주동산 바닥에 추락했습니다!');
                 }
 
-                const pillarInterval = Math.max(75, Math.floor(135 / speedMultiplier));
+                const pillarInterval = Math.max(55, Math.floor(92 / speedMultiplier));
                 if (frameCount % pillarInterval === 0) {
                     spawnPillar();
                 }
 
-                const paperInterval = Math.max(65, Math.floor(125 / speedMultiplier));
+                const paperInterval = Math.max(55, Math.floor(105 / speedMultiplier));
                 if (survivalSeconds >= 8.0 && frameCount % paperInterval === Math.floor(paperInterval / 2)) {
                     spawnFlyingPaper();
                 }
