@@ -153,7 +153,7 @@
                     <div class="w-full text-left bg-[#1b0e16]/80 p-3 rounded-lg border-2 border-[#492A34] mb-4 text-[11px] space-y-1.5 text-pink-100">
                         <div>👆 <span class="text-[#FFC72C] font-bold">화면 터치</span> : 날갯짓 상승</div>
                         <div>📚 <span class="text-rose-300 font-bold">전공서적 & 과제종이</span> : 부딪히면 게임오버!</div>
-                        <div>🧊 <span class="text-cyan-300 font-bold">아이스 아메리카노</span> : 획득 시 +50점 보너스</div>
+                        <div>🧊 <span class="text-cyan-300 font-bold">아이스 아메리카노</span> : 획득 시 +20점 보너스</div>
                     </div>
 
                     <button id="start-btn" class="pixel-btn w-full py-3.5 rounded-lg text-base sm:text-lg font-bold tracking-wider">
@@ -1230,10 +1230,10 @@
 
                     if (!item.collected && checkCircleRectCollision(duksae.x, duksae.y, duksae.radius + 4, item.x - item.w/2, item.y - item.h/2, item.w, item.h)) {
                         item.collected = true;
-                        score += 50;
+                        score += 20;
                         hudScore.textContent = score;
                         audio.playBonus();
-                        createFloatingText(item.x, item.y - 15, '아아 충전! +50', '#67e8f9');
+                        createFloatingText(item.x, item.y - 15, '아아 충전! +20', '#67e8f9');
                     }
 
                     if (item.collected || item.x < -30) {
